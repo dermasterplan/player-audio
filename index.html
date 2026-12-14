@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resumime esto</title>
+<meta name="theme-color" content="#1d4c37">
+<meta name="description" content="Pegá un texto, resumilo con IA y escuchalo en voz alta.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Resumime">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet">
+<style>
+body{--bg:#f3f3ef;--card:#fbfbf8;--ink:#121413;--mute:#5f6561;--line:#e1e2dc;--seg:#ebebe6;--segOn:#1d4c37;--segOnInk:#fff;--play:#1d4c37;--playInk:#fff;--acc:#1f7a4d;--soft:#e1eee5;--softInk:#1d4c37;--hl:#e4f0e7;--fill:#1d4c37;--thumb:#1d4c37;--display:"Source Serif 4",Georgia,serif}
+body[data-mode=night]{--bg:#0b0e0d;--card:#141917;--ink:#f3f5f4;--mute:#9aa39f;--line:#2a302d;--seg:#161b19;--segOn:#4de3a1;--segOnInk:#04140d;--play:#fff;--playInk:#0b0e0d;--acc:#4de3a1;--soft:rgba(77,227,161,.1);--softInk:#4de3a1;--hl:rgba(77,227,161,.14);--fill:#4de3a1;--thumb:#fff;--display:"Inter",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,sans-serif;overflow-x:clip;transition:background .3s,color .3s}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:10px}
+button:disabled{opacity:.4;cursor:default}
+svg{display:block}
+.app{max-width:480px;margin:0 auto;padding:0 20px calc(28px + env(safe-area-inset-bottom));min-height:100vh}
+.cap{font-size:13px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:64px}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--ink)}
+.ib:hover{background:var(--seg)}
+.top .cap{text-align:center;color:var(--ink);grid-column:2;grid-row:1}
+</style>
+<header class="top">
+  <button class="ib" id="back" aria-label="Volver" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="ib" id="gear" aria-label="Ajustes" style="grid-column:1;grid-row:1"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <span class="cap" id="topLabel">Resumime esto</span>
+  <button class="ib" id="mode" aria-label="Cambiar a modo noche" style="grid-column:3"></button>
+</header>
+
+<!-- ============ INPUT VIEW ============ -->
+<style>
+.in h1{font-family:var(--display);font-size:clamp(36px,10vw,46px);line-height:1.05;margin:6px 0 8px;letter-spacing:-.01em}
+.in .lead{color:var(--mute);margin:0 0 20px}
+.spark{color:var(--acc)}
+textarea{width:100%;min-height:200px;resize:vertical;border:1px solid var(--line);border-radius:18px;padding:16px;background:var(--card);font-size:16px;line-height:1.5}
+textarea::placeholder{color:var(--mute)}
+.segs{display:flex;padding:4px;background:var(--seg);border:1px solid var(--line);border-radius:999px;margin:14px 0}
+.segs button{flex:1;min-height:44px;border-radius:999px;font-weight:500;font-size:15px}
+.segs button[aria-pressed=true],.segs button[aria-selected=true]{background:var(--segOn);color:var(--segOnInk)}
+.cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{min-height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;color:var(--ink);font-size:16px}
+.btn.pri{background:var(--play);color:var(--playInk);border-color:var(--play)}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+.sub{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+.file{position:relative;overflow:hidden;color:var(--acc);font-weight:600;min-height:44px;display:flex;align-items:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.note{margin-top:14px;padding:14px 16px;border-radius:16px;background:var(--soft);color:var(--ink);font-size:15px}
+.recent{margin-top:28px}
+.recent ol{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}
+.recent button{width:100%;display:flex;justify-content:space-between;gap:12px;align-items:center;text-align:left;min-height:56px;border-bottom:1px solid var(--line)}
+.recent b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent small{color:var(--mute);flex:none}
+</style>
+<main class="in" id="vIn">
+  <svg class="spark" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5c.6 5.3 4.7 9.9 10.5 10.5-5.8.6-9.9 5.2-10.5 10.5C11.4 17.2 7.3 12.6 1.5 12 7.3 11.4 11.4 6.8 12 1.5z"/></svg>
+  <h1>Resumime esto</h1>
+  <p class="lead">Pegá un texto, te lo resumo y te lo leo: el resumen o el texto completo.</p>
+  <label for="src" class="cap" style="display:block;margin-bottom:8px">Texto</label>
+  <textarea id="src" placeholder="Pegá acá un artículo, un mail, un informe…"></textarea>
+  <div class="sub"><span id="count">0 palabras</span><span class="file">Subir .txt<input id="up" type="file" accept=".txt,.md,text/plain" aria-label="Subir archivo de texto"></span></div>
+  <div class="note" id="urlnote" hidden><b>Eso parece un link.</b> Esta página no puede abrir sitios externos. Abrí el link, copiá el texto del artículo y pegalo acá, o pasámelo en el chat.</div>
+  <div class="segs" role="group" aria-label="Largo del resumen">
+    <button data-len="corto" aria-pressed="false">Corto</button>
+    <button data-len="medio" aria-pressed="true">Medio</button>
+    <button data-len="detallado" aria-pressed="false">Detallado</button>
+  </div>
+  <div class="cta">
+    <button class="btn pri" id="doSum">Resumir</button>
+    <button class="btn" id="doFull">Escuchar completo</button>
+  </div>
+  <div class="note" id="err" hidden></div>
+  <section class="recent" id="recentSec" hidden>
+    <span class="cap">Recientes</span>
+    <ol id="hist"></ol>
+  </section>
+</main>
+
+<!-- ============ PLAYER VIEW ============ -->
+<style>
+.pl{display:flex;flex-direction:column;gap:18px;position:relative}
+.hero{position:relative;padding-top:4px;order:1}
+.hero h1{font-family:var(--display);font-size:clamp(34px,9.5vw,44px);line-height:1.05;margin:8px 0 6px;letter-spacing:-.015em;position:relative}
+.hero p{margin:0;color:var(--mute);font-size:18px;position:relative}
+.deco{position:absolute;right:-20px;top:-30px;width:62%;height:200px;pointer-events:none}
+.wave{order:2;border-radius:22px;padding:16px 18px 18px;background:linear-gradient(135deg,#0d3826,#1b5a3e 60%,#0f4430);color:#d8f5e6;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(13,56,38,.18)}
+.wave .cap{color:#d8f5e6;display:flex;gap:8px;align-items:center;font-size:12px}
+.bars{display:flex;align-items:center;gap:3px;height:74px;margin-top:6px}
+.bars i{flex:1;border-radius:3px;background:#5fe0a3;opacity:.38;transform-origin:center;transition:opacity .2s}
+.bars i.p{opacity:1}
+.playing .bars i{animation:bob 1.1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:scaleY(.55)}}
+.tabs{order:3;margin:0}
+.timer{order:4;text-align:center}
+.timer .big{font-family:var(--display);font-size:clamp(64px,19vw,84px);line-height:1;margin:6px 0 2px;font-variant-numeric:tabular-nums;font-weight:700}
+.timer .of{color:var(--mute);font-size:18px}
+.pill{display:inline-flex;gap:8px;align-items:center;margin-top:10px;padding:7px 16px;border-radius:999px;background:var(--soft);color:var(--softInk);font-weight:600;font-size:15px}
+.prog{order:5;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;--v:0%}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--fill) var(--v),var(--line) var(--v))}
+input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--fill) var(--v),var(--line) var(--v))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--thumb);margin-top:-8.5px;border:3px solid var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--thumb);border:3px solid var(--bg)}
+.ctrl{order:6;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center}
+.ctrl .ib{width:52px;height:52px;font-weight:600;font-size:19px}
+.big-play{width:92px;height:92px;border-radius:50%;background:var(--play);color:var(--playInk);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.tr{order:7;border:1px solid var(--line);border-radius:20px;background:var(--card);padding:16px 14px 12px}
+.tr header{display:flex;justify-content:space-between;align-items:center;padding:0 4px 6px}
+.tr h2{font-size:18px;font-weight:600;margin:0}
+.lines{max-height:none}
+.tr.open .lines{max-height:55vh;overflow-y:auto}
+.ln{padding:8px 12px;border-radius:12px;color:var(--mute);cursor:pointer;font-size:17px;line-height:1.45;border-left:4px solid transparent}
+.ln.on{background:var(--hl);color:var(--ink);border-left-color:var(--acc);font-weight:500}
+.share{order:8;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.share svg{flex:none}
+.voice{order:5;text-align:center;color:var(--mute);font-size:15px}
+body[data-mode=night] .hero{order:1;text-align:center}
+body[data-mode=night] .deco{display:none}
+body[data-mode=night] .hero .spark{display:none}
+body[data-mode=night] .tabs{order:2}
+body[data-mode=night] .timer{order:3}
+body[data-mode=night] .wave{order:4;background:linear-gradient(135deg,#0d2a20,#123b2c 60%,#0c241b);border:1px solid #1d4a37;box-shadow:none}
+body[data-mode=night] .hero h1{font-weight:700}
+</style>
+<main class="pl" id="vPl" hidden>
+  <section class="hero">
+    <svg class="deco" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f8a5f" stop-opacity="0"/><stop offset="1" stop-color="#2f8a5f" stop-opacity=".55"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d5a3f" stop-opacity="0"/><stop offset="1" stop-color="#1d5a3f" stop-opacity=".6"/></linearGradient></defs><path d="M0 200C60 170 90 120 150 90S250 10 300 0v200z" fill="url(#g1)"/><path d="M40 200c50-20 90-70 140-80s90-40 120-60v140z" fill="url(#g2)"/></svg>
+    <svg class="spark" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="position:relative"><path d="M12 1.5c.6 5.3 4.7 9.9 10.5 10.5-5.8.6-9.9 5.2-10.5 10.5C11.4 17.2 7.3 12.6 1.5 12 7.3 11.4 11.4 6.8 12 1.5z"/></svg>
+    <h1 id="pTitle">Resumiendo…</h1>
+    <p id="pSub"></p>
+  </section>
+
+  <section class="wave" id="wave">
+    <span class="cap"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5c.6 5.3 4.7 9.9 10.5 10.5-5.8.6-9.9 5.2-10.5 10.5C11.4 17.2 7.3 12.6 1.5 12 7.3 11.4 11.4 6.8 12 1.5z"/></svg>Audio generado por IA</span>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <div class="segs tabs" role="tablist">
+    <button role="tab" id="tSum" aria-selected="true">Resumido</button>
+    <button role="tab" id="tFull" aria-selected="false">Texto completo</button>
+  </div>
+
+  <section class="timer">
+    <span class="cap">Tiempo restante</span>
+    <div class="big" id="remain">0:00</div>
+    <div class="of" id="of">de 0 minutos</div>
+    <span class="pill" id="saved" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-8-8"/><path d="M12 8v4l3 2"/><path d="M18 2l.6 1.6L20 4l-1.4.6L18 6l-.6-1.4L16 4l1.4-.4z" fill="currentColor" stroke-width="1"/></svg><span id="savedTxt"></span></span>
+  </section>
+
+  <div class="prog" id="prog">
+    <span id="tNow">0:00</span>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Ir a otra parte">
+    <span id="tAll">0:00</span>
+  </div>
+  <p class="voice" id="noVoice" hidden>Este navegador no tiene lectura en voz alta. El texto queda acá abajo.</p>
+
+  <div class="ctrl" id="ctrl">
+    <button class="ib" id="rate" aria-label="Velocidad">1×</button>
+    <button class="ib" id="prev" aria-label="Frase anterior"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/><path d="M14 9l-3 3 3 3"/></svg></button>
+    <button class="big-play" id="play" aria-label="Reproducir"></button>
+    <button class="ib" id="next" aria-label="Frase siguiente"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/><path d="M10 9l3 3-3 3"/></svg></button>
+    <button class="ib" id="stop" aria-label="Parar y volver al inicio"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+  </div>
+
+  <section class="tr" id="tr">
+    <header><h2>Transcripción sincronizada</h2>
+      <button class="ib" id="expand" aria-label="Ver todo el texto" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
+    </header>
+    <div class="lines" id="lines"></div>
+  </section>
+
+  <div class="share">
+    <a class="btn" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3z"/></svg>WhatsApp</a>
+    <button class="btn" id="copy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span>Copiar texto</span></button>
+  </div>
+</main>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:24px;background:var(--card);color:var(--ink);padding:22px 20px;width:min(440px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-family:var(--display);font-size:28px;margin:0 0 4px}
+dialog label{display:block;font-weight:600;margin:18px 0 6px}
+dialog input,dialog select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);font-size:16px;color:var(--ink)}
+dialog p{margin:6px 0 0;color:var(--mute);font-size:14px}
+dialog a{color:var(--acc)}
+dialog .cta{margin-top:22px}
+</style>
+<dialog id="settings">
+  <form method="dialog" id="setForm">
+    <h2>Ajustes</h2>
+    <p>Todo se guarda solo en este dispositivo.</p>
+    <label for="apiKey">Clave de la API de Claude</label>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+    <p>Se usa para el resumen. La sacás en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Si después configurás un Worker, no hace falta.</p>
+    <label for="voiceSel">Voz</label>
+    <select id="voiceSel"></select>
+    <p>Son las voces en español que trae tu celular o tu compu.</p>
+    <div class="cta">
+      <button class="btn" type="button" id="testVoice">Probar voz</button>
+      <button class="btn pri" type="submit" id="saveSet">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
